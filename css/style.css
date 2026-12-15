@@ -1,0 +1,281 @@
+body {
+    margin: 0px;
+    display: flex;
+    align-items: flex-start;
+    gap: 30px;
+}
+
+/* 半透明遮罩 */
+#gamePanelOverlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.6);
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+}
+
+/* 中央面板 */
+#gamePanel {
+    font-size:30px;
+    position: relative;
+    width: 70vw;
+    height: 70vh;
+    box-sizing: border-box;
+    overflow: auto;
+    background: #ffffff;
+    border-radius: 16px;
+    padding: 30px;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.4);
+}
+#gamePanelContent {
+    white-space: pre-line;
+    font-size:35px;
+}
+/* 關閉按鈕 */
+#closePanelButton {
+    position: absolute;
+    top: 15px;
+    right: 15px;
+    font-size: 40px;
+    cursor: pointer;
+    border: none;
+    background: transparent;
+}
+/* 觸發按鈕 */
+#openPanelButton {
+    font-size: 40px;
+    padding: 12px 20px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    /* 核心修改：綁定背景變色動畫 */
+    /* redPurplePulse 是動畫名稱，4s 代表循環一次要 4 秒，infinite 代表無限循環 */
+    animation: redPurplePulse 1s infinite ease-in-out;   
+    /* 核心修改：將文字顏色設為白色，這樣不論背景變紅或變紫，字體都能看得非常清楚 */
+    color: #ffffff; 
+}
+#openPanelButton:hover {
+    transform: scale(1.05);
+}
+/* 定義紅紫色的動態背景變化 */
+@keyframes redPurplePulse {
+    0%, 100% {
+        background-color: #ff3333; /* 起始與結束：經典亮紅色 */
+    }
+    50% {
+        background-color: #9933ff; /* 中間點：魔幻深紫色 */
+    }
+}
+/* 面板正常顯示的狀態 */
+#gamePanelOverlay {
+    opacity: 1;
+    transform: translate(0, 0) scale(1);
+    transform-origin: top left;
+
+    transition:
+        opacity 0.6s ease,
+        transform 0.3s ease;
+}
+/* 關閉時：往左上角移動並縮小 */
+#gamePanelOverlay.closing {
+    opacity: 0;
+    transform: translate(80px,50px) scale(0.05);
+    pointer-events: none;
+}
+
+.instructionArea {
+    position: fixed;
+    left: 20px;
+    top: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 30px;
+    width:230px;
+}
+
+#continueButton {
+    font-size: 28px;
+    margin-top: 10px;
+    padding: 20px 20px;
+    cursor: pointer;
+    border: none;
+    border-radius: 12px;
+    animation: bgPulse 1s infinite ease-in-out;
+    box-shadow:
+        0 5px 12px rgba(0, 0, 0, 0.4);
+    transition: transform 0.3s ease, background-color 0.3s ease;
+}
+
+#continueButton:hover {
+    transform: scale(1.05);
+}
+
+@keyframes bgPulse {
+    0%, 100% {
+        background-color: rgba(106, 208, 255, 0.5);
+    }
+    50% {
+        background-color: rgba(178, 46, 204, 0.5);
+    }
+}
+
+.instruction {
+    font-size:25px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+.key {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    min-width: 30px;
+    height: 30px;
+    padding: 0 6px;
+    background: #eeeeee;
+    border: 2px solid #999;
+    border-radius: 6px;
+    box-shadow:
+        0 3px 0 #777,
+        0 5px 8px rgba(0, 0, 0, 0.25);
+    font-weight: bold;
+}
+
+/* Canvas */
+canvas {
+    border: 1px solid black;
+    background-color: #f5f5f5;
+
+    margin-left: 250px;
+}
+
+#allclear {
+    display: none;
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    z-index: 99999;
+    background: black;
+}
+/* 顯示時覆蓋整個畫面 */
+#allclear.show {
+    display: block;
+}
+/* 圖片填滿整個畫面 */
+#allclear img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+}
+
+
+/* =========================
+   遊戲首頁
+========================= */
+
+#homeScreen {
+    width: 100%;
+    height: 100vh;
+    background-image: url("../picture/home.jpg");
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    /* 讓內容從上方開始排列 */
+    padding-top: 120px;
+    box-sizing: border-box;
+}
+/* =========================
+   遊戲標題
+========================= */
+#homeScreen h1 {
+    font-size: 120px;
+    margin: 0;
+    /* 稍微增加文字立體感 */
+    text-shadow:
+        15px 15px 30px rgba(0, 0, 0, 0.8);
+    color: white;
+}
+/* =========================
+   開始遊戲按鈕
+========================= */
+#startButton {
+    margin-top: 180px;
+    font-size: 28px;
+    padding: 18px 60px;
+    cursor: pointer;
+    border: none;
+    border-radius: 12px;
+    background-color: rgba(255, 255, 255, 0.9);
+    box-shadow:
+        0 5px 12px rgba(0, 0, 0, 0.4);
+}
+/* 滑鼠移到按鈕上 */
+#startButton:hover {
+    transform: scale(1.05);
+}
+/* =========================
+   遊戲畫面
+========================= */
+#gameScreen {
+    display: none;
+}
+
+/* 繼續按鈕 */
+#playButton {
+    margin-top: 10px;
+    font-size: 28px;
+    padding: 18px 60px;
+    cursor: pointer;
+    border: none;
+    border-radius: 12px;
+}
+
+#tutorialButton {
+    margin-top: 30px;
+    font-size: 28px;
+    padding: 18px 60px;
+    cursor: pointer;
+    border: none;
+    border-radius: 12px;
+    background-color: rgba(255, 255, 255, 0.9);
+    box-shadow:
+        0 5px 12px rgba(0, 0, 0, 0.4);
+}
+#tutorialButton:hover {
+    transform: scale(1.05);
+}
+
+#tutorialScreen {
+    display: none;
+    width: 100%;
+    min-height: 100vh;
+    text-align: center;
+    padding-top: 120px;
+    box-sizing: border-box;
+}
+#tutorialScreen h2 {
+    font-size: 80px;
+}
+#tutorialText {
+    font-size: 30px;
+}
+#tutorialBackButton {
+    margin-top: 40px;
+    font-size: 30px;
+    padding: 15px 45px;
+    cursor: pointer;
+    border: none;
+    border-radius: 12px;
+}
+#tutorialBackButton:hover {
+    transform: scale(1.05);
+}

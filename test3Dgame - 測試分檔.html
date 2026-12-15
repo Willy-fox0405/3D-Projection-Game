@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+
+<head>
+    <meta charset="UTF-8">
+    <title>3D 座標投影到 Canvas</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+
+
+<body>
+    <!-- =========================
+         遊戲首頁
+    ========================== -->
+
+    <div id="homeScreen">
+        <h1>3D方塊</h1>
+        <button id="startButton">
+            開始遊戲
+        </button>
+        <button id="tutorialButton">
+            操作教學
+        </button>
+    </div>
+
+    <!-- =========================
+        操作教學
+    ========================== -->
+    <div id="tutorialScreen">
+        <h2>操作教學完成!</h2>
+        <p id="tutorialText">
+            可以開始玩啦!
+        </p>
+        <button id="tutorialBackButton">
+            回首頁
+        </button>
+    </div>
+
+
+    <!-- =========================
+         遊戲畫面
+    ========================= -->
+    <div id="gameScreen">
+    <!-- =========================
+         左邊控制區
+    ========================== -->
+        <div class="instructionArea">
+            <button id="openPanelButton">
+                提示!!!
+            </button>
+            <div class="instruction">
+            </div>
+            <button id="continueButton">
+                會啦!下一關!
+            </button>
+        </div>
+
+        <canvas
+            id="canvas"
+            width="1200"
+            height="680"
+        ></canvas>
+
+        <div id="gamePanelOverlay">
+            <div id="gamePanel">
+                <button id="closePanelButton">✕</button>
+                <h2>教學教學教學</h2>
+                <div id="gamePanelContent">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="allclear">
+        <img src="picture\victory.png" alt="全通關">
+    </div>
+
+</body>
+    <script src="js/sound.js"></script>
+    <script src="js/projection.js"></script>
+    <script src="js/cube.js"></script>
+    <script src="js/level.js"></script>
+    <script src="js/rendering.js"></script>
+    <script src="js/player.js"></script>
+    <script src="js/rotation.js"></script>
+    <script src="js/input.js"></script>
+    <script src="js/game.js"></script>
+    <script>
+
+
+
+        let nx = 2.8;
+        let ny = 0.5;
+        let nz = 0.6;
+
+        let horizontalMoving = false;
+        let horizontalMoveDirection = 0;
+
+        let verticalVelocity = 0;
+
+        let knockbackVelocityX = 0;
+        let knockbackVelocityY = 0;
+
+        const gravity = -1500;
+        const jumpVelocity = 700;
+        let isJumping = false;
+
+        let sHolding = false;
+        let sHoldTime = 0;
+        let diveAttackReady = false;
+        let diveAttackPauseTime = 0;
+
+        let health = 3;
+        let hurtCooldown = false;
+        let hurtCooldownTime = 0;
+
+        let shardCount = 0;
+        let gameClear = false;
+
+        let diveVelocity = -1200;
+
+
+
+        let zMoving = false;
+        let zMoveDirection = 0;
+
+        let canControlPlayer = true;
+        let hurtControlLockTime = 0;
+
+        const zSpeed = 120;
+        const horizontalSpeed = 100;
+
+        let lastTimestamp = null;
+        let deltaTime = 0;
+
+        // 圖形中心線為 x = 250、y = 250，並且平行 Z 軸。
+        // 以其中點作為投影計算的基準，可讓視角旋轉時保持置中。
+        const sceneCenter = { x: 250, y: 250, z: 250 };
+
+
+        function pointToLineDistance(point, lineStart, lineEnd) {/////////算點到線的距離
+
+            const vx = lineEnd.x - lineStart.x;
+            const vy = lineEnd.y - lineStart.y;
+            const vz = lineEnd.z - lineStart.z;
+
+            const wx = point.x - lineStart.x;
+            const wy = point.y - lineStart.y;
+            const wz = point.z - lineStart.z;
+
+            // 計算投影位置 t
+            let t = (
+                wx * vx +
+                wy * vy +
+                wz * vz
+            ) / (
+                vx * vx +
+                vy * vy +
+                vz * vz
+            );
+
+            // 限制在線段 0 ~ 1 之間
+            t = Math.max(0, Math.min(1, t));
+
+            // 找出線段上距離 point 最近的點
+            const closestPoint = {
+                x: lineStart.x + t * vx,
+                y: lineStart.y + t * vy,
+                z: lineStart.z + t * vz
+            };
+
+            // 計算 point 到最近點的距離
+            const dx = point.x - closestPoint.x;
+            const dy = point.y - closestPoint.y;
+            const dz = point.z - closestPoint.z;
+
+            return Math.sqrt(
+                dx * dx +
+                dy * dy +
+                dz * dz
+            );
+        }
+
+
+        // ==================================================
+        // 1. Canvas
+        // ==================================================
+
+        const canvas = document.getElementById("canvas");
+        const ctx = canvas.getContext("2d");
+
+
+        // ==================================================
+        // 2. 固定的 3D 點
+        // ==================================================
+
+        const points3D = [
+        ];
+        //  { x: 0,   y: 0,   z: 0 },
+        //  { x: 100, y: 100, z: 100 },
+        //  { x: 200, y: 0,   z: 0 },
+        //  { x: 0,   y: 200, z: 0 },
+        //  { x: 0,   y: 0,   z: 200 }
+
+
+        // ==================================================
+        // 3. 3D 座標線
+        // ==================================================
+
+
+        const points3Dline = [];
+
+
+        // ========================
+        // Z 方向
+        // ========================
+
+        for (let x = 0; x <= 500; x += 100) {
+            for (let y = 0; y <= 500; y += 100) {
+
+                for (let z = 0; z < 500; z += 100) {
+
+                    points3Dline.push([
+                        { x: x, y: y, z: z },
+                        { x: x, y: y, z: z + 100 }
+                    ]);
+
+                }
+            }
+        }
+
+
+        // ========================
+        // Y 方向
+        // ========================
+
+        for (let x = 0; x <= 500; x += 100) {
+            for (let z = 0; z <= 500; z += 100) {
+
+                for (let y = 0; y < 500; y += 100) {
+
+                    points3Dline.push([
+                        { x: x, y: y, z: z },
+                        { x: x, y: y + 100, z: z }
+                    ]);
+
+                }
+            }
+        }
+
+
+        // ========================
+        // X 方向
+        // ========================
+
+        for (let y = 0; y <= 500; y += 100) {
+            for (let z = 0; z <= 500; z += 100) {
+
+                for (let x = 0; x < 500; x += 100) {
+
+                    points3Dline.push([
+                        { x: x, y: y, z: z },
+                        { x: x + 100, y: y, z: z }
+                    ]);
+
+                }
+            }
+        }
+
+
+
+        // ==================================================
+        // 4. 滑桿控制的 3D 點
+        // ==================================================
+
+        const movingPoint3D = {
+            x: 499,
+            y: 499,
+            z: 1
+        };
+        const startPosition = {
+            x: 499,
+            y: 499,
+            z: 1
+        };
+
+
+        // ==================================================
+        // 5. 取得 HTML 元素
+        // ==================================================
+
+        
+
+        function moveZ() {
+            if (!zMoving) {
+                return;
+            }
+            // 預測下一個 Z
+            const nextZ = movingPoint3D.z + zMoveDirection;
+            // 預測下一個位置
+            const nextPosition = {
+                x: movingPoint3D.x,
+                y: movingPoint3D.y,
+                z: nextZ
+            };
+            // 如果沒有撞到實體方塊，才真的移動
+            if (!isCollidingWithSolidBlock(nextPosition)) {
+                movingPoint3D.z = nextZ;
+            }
+            // 限制 Z 在 1 ~ 499
+            movingPoint3D.z = Math.max(
+                1,
+                Math.min(499, movingPoint3D.z)
+            );
+            // 更新所在 Cube
+            updateHighlightedCube();
+            // 重畫
+            draw();
+            // 繼續移動
+            requestAnimationFrame(moveZ);
+        }
+
+
+
+        // ==================================================
+        // 14. 初始繪製
+        // ==================================================
+        
+    //console.log(cubes);
+    </script>
+
+</body>
+
+</html>
